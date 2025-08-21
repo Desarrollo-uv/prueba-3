@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluación Modular - CNCI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos personalizados y animaciones */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .main-container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 20px;
+        }
+        /* Colores personalizados de la marca */
+        .bg-cnci-blue { background-color: #2a6aff; }
+        .text-cnci-blue { color: #2a6aff; }
+        .border-cnci-blue { border-color: #2a6aff; }
+        .bg-cnci-orange { background-color: #ff8500; }
+        .text-cnci-orange { color: #ff8500; }
+
+        /* Estilos para la animación de la tarjeta al voltearse */
+        .card-flip {
+            perspective: 1000px;
+        }
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card-flip.is-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.5rem;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+            background-color: #f8fafc; /* Color de fondo para el reverso */
+        }
+
+        /* Estilos para las pestañas de navegación */
+        .tab-link {
+            cursor: pointer;
+            padding: 10px 20px;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .tab-link.active {
+            border-bottom-color: #2a6aff;
+            color: #2a6aff;
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Animación para el campo de texto en caso de error */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .shake-error {
+            animation: shake 0.5s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Vista de Login -->
+    <div id="login-view" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-lg shadow-lg p-8 text-center">
+            <img src="https://i.ibb.co/m5QcyKW/Logo-CNCI.png" alt="Logo CNCI" class="mx-auto mb-6 h-16">
+            <h1 class="text-2xl font-bold text-gray-800">Evaluación Modular – Departamento de Servicios Estudiantiles</h1>
+            <h2 class="text-lg font-semibold text-cnci-blue mt-1 mb-4">Módulo M8, Agosto 2025 🗓️</h2>
+            <p class="text-gray-600 mb-6">Consulta tu desempeño del módulo de manera detallada ingresando tu usuario Vici.</p>
+            <input type="text" id="userInput" class="w-full p-3 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-cnci-blue" placeholder="Escribe tu usuario aquí...">
+            <button id="loginButton" class="w-full bg-cnci-blue text-white font-bold py-3 px-4 rounded-lg hover:bg-opacity-90 transition-colors">
+                Consultar mi Evaluación
+            </button>
+            <p id="errorMessage" class="text-red-500 mt-4 text-sm h-4"></p>
+        </div>
+    </div>
+
+    <!-- Vista de Evaluación -->
+    <div id="evaluation-view" class="main-container hidden">
+        <header class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Resultados de Evaluación 📊</h1>
+                <p id="asesorName" class="text-xl text-gray-600"></p>
+            </div>
+            <button id="backButton" class="bg-cnci-orange text-white font-bold py-2 px-6 rounded-lg hover:bg-opacity-90 transition-colors">
+                &larr; Volver
+            </button>
+        </header>
+
+        <!-- Pestañas de Navegación -->
+        <nav class="flex border-b border-gray-200 mb-6">
+            <a class="tab-link active" data-tab="resumen">Resumen General</a>
+            <a class="tab-link" data-tab="tendencias">Tendencias</a>
+            <a class="tab-link" data-tab="insignias">Insignias</a>
+            <a class="tab-link" data-tab="plan">Plan de Mejora</a>
+        </nav>
+
+        <!-- Contenido de las Pestañas -->
+        <main>
+            <!-- Pestaña 1: Resumen General -->
+            <div id="resumen-tab" class="tab-content active">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <!-- Calificación General -->
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-2">Calificación General 🌟</h3>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="calificacionGeneralBar" class="bg-cnci-blue h-4 rounded-full text-xs text-white flex items-center justify-center"></div>
+                        </div>
+                    </div>
+                    <!-- Meta de Llamadas -->
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-2">Meta de Llamadas 📞</h3>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="metaLlamadasBar" class="bg-cnci-orange h-4 rounded-full text-xs text-white flex items-center justify-center"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="text-2xl font-bold text-gray-700 mb-6">Criterios de Evaluación 📋</h2>
+                <div id="criteriosGrid" class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-8">
+                    <!-- Las tarjetas de criterios se insertarán aquí dinámicamente -->
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow mt-8">
+                    <h3 class="font-bold text-lg mb-2">Comentarios Generales del Supervisor 🧑‍🏫</h3>
+                    <p id="comentariosGenerales" class="text-gray-600 mb-4"></p>
+                    <a id="detallesLink" href="#" target="_blank" class="inline-block bg-cnci-blue text-white font-bold py-2 px-6 rounded-lg hover:bg-opacity-90 transition-colors">
+                        Detalles de Evaluación
+                    </a>
+                </div>
+            </div>
+
+            <!-- Pestaña 2: Tendencias -->
+            <div id="tendencias-tab" class="tab-content">
+                <div class="bg-white p-6 rounded-lg shadow mb-6">
+                    <h3 class="font-bold text-lg mb-4">Gráfica Anual de Desempeño 📈</h3>
+                    <canvas id="tendenciasChart"></canvas>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div id="mesMenos2" class="bg-white p-6 rounded-lg shadow text-center"></div>
+                    <div id="mesMenos1" class="bg-white p-6 rounded-lg shadow text-center"></div>
+                    <div id="mesActual" class="bg-white p-6 rounded-lg shadow text-center"></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-2">La mayor mejora 💪</h3>
+                        <p id="mayorMejora" class="text-gray-600"></p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-lg mb-2">Área Crítica ⚠️</h3>
+                        <p id="areaCritica" class="text-gray-600"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestaña 3: Insignias -->
+            <div id="insignias-tab" class="tab-content">
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-xl mb-4">Insignias Obtenidas ✨</h3>
+                        <ul id="insigniasObtenidas" class="space-y-3">
+                           <!-- Insignias se insertan aquí -->
+                        </ul>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow">
+                        <h3 class="font-bold text-xl mb-4">Próximas Insignias 🎯</h3>
+                        <div id="proximasInsignias">
+                           <!-- Próximas insignias se insertan aquí -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestaña 4: Plan de Mejora -->
+            <div id="plan-tab" class="tab-content">
+                <div class="bg-white p-8 rounded-lg shadow">
+                    <h3 class="font-bold text-xl mb-4">Instrucciones para el Plan de Mejora ✍️</h3>
+                    <p id="planMejoraInstrucciones" class="text-gray-700 leading-relaxed mb-6"></p>
+                    <a id="planMejoraLink" href="#" target="_blank" class="inline-block bg-cnci-blue text-white font-bold py-3 px-8 rounded-lg hover:bg-opacity-90 transition-colors">
+                        Ir a mi Plan de Mejora
+                    </a>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE ASESORES (ACTUALIZADA DESDE CSV) ---
+        const asesoresData = {
+          "tutor01": {
+            "nombre": "Vianey Coss",
+            "resumen": {
+              "calificacionGeneral": 100,
+              "metaLlamadas": 100,
+              "criterios": [
+                { "nombre": "Retención", "supervision": { "calificacion": 82, "comentario": "Buen seguimiento en retención. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 100, "comentario": "Excelente aplicación de protocolos de calidad en retención." } },
+                { "nombre": "Reincorporación", "supervision": { "calificacion": 100, "comentario": "Buen seguimiento en reincorporación. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 82, "comentario": "Excelente aplicación de protocolos de calidad en reincorporación." } },
+                { "nombre": "Procesos", "supervision": { "calificacion": 88, "comentario": "Buen seguimiento en procesos. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 95, "comentario": "Excelente aplicación de protocolos de calidad en procesos." } },
+                { "nombre": "Llamada", "supervision": { "calificacion": 100, "comentario": "Buen seguimiento en llamada. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 82, "comentario": "Excelente aplicación de protocolos de calidad en llamada." } },
+                { "nombre": "WhatsApp", "supervision": { "calificacion": 100, "comentario": "Buen seguimiento en whatsapp. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 82, "comentario": "Excelente aplicación de protocolos de calidad en whatsapp." } },
+                { "nombre": "Correo electrónico", "supervision": { "calificacion": 100, "comentario": "Buen seguimiento en correo electrónico. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 82, "comentario": "Excelente aplicación de protocolos de calidad en correo electrónico." } },
+                { "nombre": "Viva Engage", "supervision": { "calificacion": 100, "comentario": "Buen seguimiento en viva engage. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 82, "comentario": "Excelente aplicación de protocolos de calidad en viva engage." } },
+                { "nombre": "Actividades administrativas", "supervision": { "calificacion": 100, "comentario": "Buen seguimiento en actividades administrativas. Se puede mejorar la proactividad." }, "calidad": { "calificacion": 92, "comentario": "Excelente aplicación de protocolos de calidad en actividades administrativas." } }
+              ],
+              "comentariosGenerales": "El desempeño general del módulo ha sido sólido. Se destaca la constancia y el compromiso. Hay que enfocarse en reducir los tiempos de respuesta en correos.",
+              "linkDetalles": "https://i.ibb.co/m5QcyKWg/Logo-CNCI.png"
+            },
+            "tendencias": {
+              "anual": [90, 87, 81, 96, 89, 94, 83, 100, 0, 0, 0, 0],
+              "comparativaMensual": { "mesMenos2": { "mes": "Junio", "score": 82 }, "mesMenos1": { "mes": "Julio", "score": 100 }, "mesActual": { "mes": "Agosto", "score": 100 } },
+              "mayorMejora": "Se observa una mejora significativa en la métrica de 'Retención', aumentando un 5% respecto al mes anterior. ¡Gran trabajo!",
+              "areaCritica": "El área de 'Actividades administrativas' requiere atención. Se ha notado una ligera baja en la eficiencia. Revisar procesos."
+            },
+            "insignias": {
+              "obtenidas": [ { "emoji": "🏆", "titulo": "PRUEBA 1" }, { "emoji": "💡", "titulo": "Solucionador(a) Eficaz" }, { "emoji": "🤝", "titulo": "Excelencia en Atención" } ],
+              "proximas": { "fortalezas": ["Comunicación clara", "Resolución de problemas"], "oportunidades": ["Optimizar tiempo en llamadas", "Automatizar respuestas de correo"] }
+            },
+            "planMejora": {
+                "instrucciones": "A partir de los resultados de tu evaluación, identifica de 3 a 4 áreas de oportunidad y describe acciones concretas que puedas implementar para mejorarlas. Indica el plazo estimado y cómo darás seguimiento a cada acción. Sé específico y realista para facilitar el cumplimiento y la evaluación de avances. Ingresa al siguiente enlace, redacta y establece tu plan de mejora antes del 11 de septiembre de 2025.",
+                "link": "https://cncivirtualmx-my.sharepoint.com/:p:/g/personal/vianey_..."
+            }
+          }
+        };
+
+
+        // --- LÓGICA DE LA APLICACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginView = document.getElementById('login-view');
+            const evaluationView = document.getElementById('evaluation-view');
+            const userInput = document.getElementById('userInput');
+            const loginButton = document.getElementById('loginButton');
+            const backButton = document.getElementById('backButton');
+            const errorMessage = document.getElementById('errorMessage');
+            let tendenciasChartInstance = null;
+
+            // Función para manejar el login
+            const handleLogin = () => {
+                const user = userInput.value.trim().toLowerCase();
+                if (asesoresData[user]) {
+                    errorMessage.textContent = '';
+                    populateEvaluationData(asesoresData[user]);
+                    loginView.classList.add('hidden');
+                    evaluationView.classList.remove('hidden');
+                    // Resetear a la primera pestaña
+                    switchTab('resumen');
+                } else {
+                    errorMessage.textContent = 'Usuario no encontrado. Inténtalo de nuevo.';
+                    userInput.classList.add('shake-error');
+                    setTimeout(() => userInput.classList.remove('shake-error'), 500);
+                }
+            };
+
+            loginButton.addEventListener('click', handleLogin);
+            userInput.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    handleLogin();
+                }
+            });
+
+            backButton.addEventListener('click', () => {
+                loginView.classList.remove('hidden');
+                evaluationView.classList.add('hidden');
+                userInput.value = '';
+                errorMessage.textContent = '';
+            });
+            
+            // Función para poblar los datos en la vista de evaluación
+            const populateEvaluationData = (data) => {
+                // Resumen General
+                document.getElementById('asesorName').textContent = data.nombre;
+                const calificacionBar = document.getElementById('calificacionGeneralBar');
+                calificacionBar.style.width = `${data.resumen.calificacionGeneral}%`;
+                calificacionBar.textContent = `${data.resumen.calificacionGeneral}%`;
+                const llamadasBar = document.getElementById('metaLlamadasBar');
+                llamadasBar.style.width = `${data.resumen.metaLlamadas}%`;
+                llamadasBar.textContent = `${data.resumen.metaLlamadas}%`;
+
+                const criteriosGrid = document.getElementById('criteriosGrid');
+                criteriosGrid.innerHTML = ''; // Limpiar tarjetas anteriores
+                data.resumen.criterios.forEach(criterio => {
+                    const cardHTML = `
+                        <div class="card-flip h-48 cursor-pointer" onclick="this.classList.toggle('is-flipped')">
+                            <div class="card-inner">
+                                <!-- Frente de la tarjeta (Supervisión) -->
+                                <div class="card-front bg-white shadow rounded-lg border-l-4 border-cnci-blue">
+                                    <div class="flex justify-between items-start">
+                                        <h4 class="font-bold text-md">${criterio.nombre}</h4>
+                                        <span class="text-xs font-semibold bg-blue-100 text-cnci-blue py-1 px-2 rounded-full">Supervisión</span>
+                                    </div>
+                                    <div class="flex-grow flex flex-col justify-center">
+                                        <p class="text-3xl font-bold text-center text-gray-800">${criterio.supervision.calificacion}%</p>
+                                        <p class="text-xs text-gray-500 text-center mt-2">${criterio.supervision.comentario}</p>
+                                    </div>
+                                    <p class="text-center text-xs text-gray-400 mt-auto">Haz clic para ver Calidad</p>
+                                </div>
+                                <!-- Reverso de la tarjeta (Calidad) -->
+                                <div class="card-back shadow rounded-lg border-l-4 border-cnci-orange">
+                                    <div class="flex justify-between items-start">
+                                        <h4 class="font-bold text-md">${criterio.nombre}</h4>
+                                        <span class="text-xs font-semibold bg-orange-100 text-cnci-orange py-1 px-2 rounded-full">Calidad</span>
+                                    </div>
+                                    <div class="flex-grow flex flex-col justify-center">
+                                        <p class="text-3xl font-bold text-center text-gray-800">${criterio.calidad.calificacion}%</p>
+                                        <p class="text-xs text-gray-500 text-center mt-2">${criterio.calidad.comentario}</p>
+                                    </div>
+                                    <p class="text-center text-xs text-gray-400 mt-auto">Haz clic para ver Supervisión</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    criteriosGrid.innerHTML += cardHTML;
+                });
+                document.getElementById('comentariosGenerales').textContent = data.resumen.comentariosGenerales;
+                document.getElementById('detallesLink').href = data.resumen.linkDetalles;
+
+                // Tendencias
+                const { mesMenos2, mesMenos1, mesActual } = data.tendencias.comparativaMensual;
+                document.getElementById('mesMenos2').innerHTML = `<h4 class="font-semibold">${mesMenos2.mes}</h4><p class="text-3xl font-bold">${mesMenos2.score}</p>`;
+                document.getElementById('mesMenos1').innerHTML = `<h4 class="font-semibold">${mesMenos1.mes}</h4><p class="text-3xl font-bold">${mesMenos1.score}</p><span class="text-sm ${mesMenos1.score > mesMenos2.score ? 'text-green-500' : 'text-red-500'}">${mesMenos1.score > mesMenos2.score ? '📈' : '📉'}</span>`;
+                document.getElementById('mesActual').innerHTML = `<h4 class="font-semibold">${mesActual.mes}</h4><p class="text-3xl font-bold">${mesActual.score}</p><span class="text-sm ${mesActual.score > mesMenos1.score ? 'text-green-500' : 'text-red-500'}">${mesActual.score > mesMenos1.score ? '📈' : '📉'}</span>`;
+                document.getElementById('mayorMejora').textContent = data.tendencias.mayorMejora;
+                document.getElementById('areaCritica').textContent = data.tendencias.areaCritica;
+
+                // Gráfica
+                const ctx = document.getElementById('tendenciasChart').getContext('2d');
+                if (tendenciasChartInstance) {
+                    tendenciasChartInstance.destroy();
+                }
+                tendenciasChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
+                        datasets: [{
+                            label: 'Puntaje de Evaluación',
+                            data: data.tendencias.anual,
+                            borderColor: '#2a6aff',
+                            backgroundColor: 'rgba(42, 106, 255, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: { y: { beginAtZero: false, min: 50 } }
+                    }
+                });
+
+                // Insignias
+                const insigniasObtenidasEl = document.getElementById('insigniasObtenidas');
+                insigniasObtenidasEl.innerHTML = '';
+                data.insignias.obtenidas.forEach(insignia => {
+                    insigniasObtenidasEl.innerHTML += `<li class="flex items-center text-gray-700"><span class="text-2xl mr-3">${insignia.emoji}</span>${insignia.titulo}</li>`;
+                });
+                
+                const proximasInsigniasEl = document.getElementById('proximasInsignias');
+                proximasInsigniasEl.innerHTML = `
+                    <h4 class="font-semibold text-lg mb-2">Fortalezas 💪</h4>
+                    <ul class="list-disc list-inside mb-4 text-gray-600">
+                        ${data.insignias.proximas.fortalezas.map(f => `<li>${f}</li>`).join('')}
+                    </ul>
+                    <h4 class="font-semibold text-lg mb-2">Áreas de Oportunidad 🌱</h4>
+                    <ul class="list-disc list-inside text-gray-600">
+                        ${data.insignias.proximas.oportunidades.map(o => `<li>${o}</li>`).join('')}
+                    </ul>
+                `;
+
+                // Plan de Mejora
+                document.getElementById('planMejoraInstrucciones').textContent = data.planMejora.instrucciones;
+                document.getElementById('planMejoraLink').href = data.planMejora.link;
+            };
+
+            // Lógica de las pestañas
+            const tabs = document.querySelectorAll('.tab-link');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            const switchTab = (tabId) => {
+                 tabs.forEach(tab => {
+                    tab.classList.toggle('active', tab.dataset.tab === tabId);
+                });
+                tabContents.forEach(content => {
+                    content.classList.toggle('active', content.id === `${tabId}-tab`);
+                });
+            }
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                   switchTab(tab.dataset.tab);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
